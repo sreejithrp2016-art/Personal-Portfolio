@@ -127,7 +127,28 @@ export async function handler(event) {
         { role: 'user', parts: [{ text: rawMessage }] }
       ];
 
-      const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+      const listRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${geminiKey}`
+      );
+      let models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+      if (listRes.ok) {
+        const listData = await listRes.json();
+        const available = (listData.models || [])
+          .filter(
+            (m) =>
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes('generateContent') &&
+              typeof m.name === 'string'
+          )
+          .map((m) => m.name.replace(/^models\//, ''));
+        const preferred = available.filter((n) => /flash/i.test(n));
+        if (preferred.length > 0) {
+          models = preferred.slice(0, 4);
+        } else if (available.length > 0) {
+          models = available.slice(0, 4);
+        }
+      }
+
       let reply = null;
       let lastStatus = 0;
 
