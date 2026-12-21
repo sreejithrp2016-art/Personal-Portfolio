@@ -194,11 +194,11 @@ export default function AIAssistant() {
         type="button"
         className={`ai-fab ${open ? 'active' : ''}`}
         onClick={() => setOpen((prev) => !prev)}
-        aria-label={open ? 'Close AI Assistant' : 'Ask My AI Assistant'}
+        aria-label={open ? 'Close AI Assistant' : 'Ask AI Assistant'}
         aria-expanded={open}
-        title="Ask My AI Assistant"
+        title="Ask AI Assistant"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 8V4H8" />
           <rect x="4" y="8" width="16" height="12" rx="2" />
           <path d="M2 14h2" />
@@ -206,7 +206,6 @@ export default function AIAssistant() {
           <path d="M15 13v2" />
           <path d="M9 13v2" />
         </svg>
-        <span className="ai-fab-label">{open ? 'Close' : 'Ask My AI Assistant'}</span>
       </button>
 
       {open && (

@@ -1456,41 +1456,41 @@ footer { border-top: 1px solid var(--border-subtle); padding: 36px 0; text-align
 /* AI Portfolio Assistant */
 .ai-fab {
   position: fixed;
-  bottom: 20px;
+  bottom: 135px;
   right: 28px;
   z-index: 950;
-  display: inline-flex;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 11px 18px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 48, 48, 0.45);
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 48, 48, 0.5);
   background: var(--accent-primary);
   color: #ffffff;
-  font-family: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
   cursor: pointer;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 22px rgba(255, 48, 48, 0.35);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 48, 48, 0.35);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .ai-fab:hover {
-  transform: translateY(-2px) scale(1.03);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 48, 48, 0.55);
+  background: #e62626;
+  border-color: #ff6b6b;
+  transform: translateY(-3px) scale(1.08);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 48, 48, 0.58);
 }
 
 .ai-fab.active {
   background: #1a1a1f;
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.24);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
 }
 
 .ai-panel {
   position: fixed;
-  bottom: 76px;
-  right: 28px;
+  bottom: 135px;
+  right: 92px;
   width: 380px;
   max-width: calc(100vw - 32px);
   height: 540px;
@@ -1808,16 +1808,16 @@ footer { border-top: 1px solid var(--border-subtle); padding: 36px 0; text-align
 
 @media (max-width: 640px) {
   .ai-fab {
-    bottom: 18px;
-    right: 16px;
-    padding: 10px 14px;
-    font-size: 0.82rem;
+    bottom: 131px;
+    right: 20px;
+    width: 46px;
+    height: 46px;
   }
 
   .ai-panel {
     right: 12px;
-    bottom: 68px;
+    bottom: 186px;
     width: calc(100vw - 24px);
-    height: calc(100vh - 96px);
+    height: calc(100vh - 210px);
   }
 }
