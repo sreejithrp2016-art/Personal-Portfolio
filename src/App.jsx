@@ -9,6 +9,7 @@ import Projects from './components/Projects';
 import Experience from './components/Experience';
 import Contact from './components/Contact';
 import CaseStudyModal from './components/CaseStudyModal';
+import AIAssistant from './components/AIAssistant';
 
 export default function App() {
   const [loading, setLoading] = useState(true);
@@ -113,6 +114,7 @@ export default function App() {
       </main>
 
       <CaseStudyModal project={selectedProject} onClose={() => setSelectedProject(null)} />
+      <AIAssistant />
 
       <button
         id="back-to-top"
@@ -134,8 +136,9 @@ export default function App() {
             }}
           />
         </svg>
-        <svg className="btt-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="18 15 12 9 6 15" />
+        <svg className="btt-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <line x1="12" y1="19" x2="12" y2="5" />
+          <polyline points="5 12 12 5 19 12" />
         </svg>
       </button>
 

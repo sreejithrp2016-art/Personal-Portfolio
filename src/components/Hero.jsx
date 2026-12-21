@@ -71,16 +71,25 @@ export default function Hero() {
 
           <div className="hero-ctas hero-anim hero-anim-d6">
             <a href="#projects" className="btn btn-primary magnetic" onClick={createRipple}>
-              VIEW MY WORK
+              <span>VIEW MY WORK</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
             </a>
             <a
-              href="[YOUR RESUME LINK]"
+              href="/Sreejith_R_QA_Resume.pdf"
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-secondary magnetic"
               onClick={createRipple}
+              title="Preview Sreejith R. QA Resume (PDF)"
             >
-              DOWNLOAD RESUME
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              <span>DOWNLOAD RESUME</span>
             </a>
           </div>
         </div>

@@ -8,6 +8,7 @@ dist-ssr/
 # Local env & logs
 .env
 .env.local
+.netlify/
 *.log
 
 # Editor & OS
