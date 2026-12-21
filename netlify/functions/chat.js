@@ -127,29 +127,40 @@ export async function handler(event) {
         { role: 'user', parts: [{ text: rawMessage }] }
       ];
 
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-            contents,
-            generationConfig: { temperature: 0.4, maxOutputTokens: 450 }
-          })
-        }
-      );
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+      let reply = null;
+      let lastStatus = 0;
 
-      if (!res.ok) {
+      for (const model of models) {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+              contents,
+              generationConfig: { temperature: 0.4, maxOutputTokens: 450 }
+            })
+          }
+        );
+
+        lastStatus = res.status;
+        if (res.ok) {
+          const data = await res.json();
+          reply =
+            data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim() ||
+            null;
+          if (reply) break;
+        }
+      }
+
+      if (!reply) {
         return jsonResponse(502, {
-          error: 'AI service returned an error. Please try again in a moment.'
+          error: `AI service returned an error (HTTP ${lastStatus}). Please try again in a moment.`
         });
       }
 
-      const data = await res.json();
-      const reply =
-        data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim() ||
-        'Sorry, I could not generate a response. Please try again.';
       return jsonResponse(200, { reply });
     }
 
