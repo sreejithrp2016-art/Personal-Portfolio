@@ -1494,8 +1494,8 @@ footer { border-top: 1px solid var(--border-subtle); padding: 36px 0; text-align
   width: 380px;
   max-width: calc(100vw - 32px);
   height: 540px;
-  max-height: calc(100vh - 110px);
-  z-index: 960;
+  max-height: calc(100vh - 160px);
+  z-index: 1200;
   display: flex;
   flex-direction: column;
   border-radius: 18px;
@@ -1764,6 +1764,7 @@ footer { border-top: 1px solid var(--border-subtle); padding: 36px 0; text-align
 .ai-input-bar textarea {
   flex: 1;
   resize: none;
+  min-height: 40px;
   max-height: 92px;
   padding: 9px 12px;
   border-radius: 10px;
@@ -1812,13 +1813,18 @@ footer { border-top: 1px solid var(--border-subtle); padding: 36px 0; text-align
     right: 20px;
     width: 46px;
     height: 46px;
+    z-index: 1150;
   }
 
   .ai-panel {
+    top: 76px;
     right: 12px;
-    bottom: 186px;
-    width: calc(100vw - 24px);
-    height: calc(100vh - 210px);
+    bottom: 16px;
+    left: 12px;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
   }
 }
 
