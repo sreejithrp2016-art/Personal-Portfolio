@@ -6,8 +6,8 @@ export const ROLES = [
 ];
 
 export const STATS = [
-  { target: 1, suffix: '+', label: 'Years of Experience' },
-  { target: 5, suffix: '+', label: 'Projects Tested' },
+  { target: 2, suffix: '+', label: 'Years of Experience' },
+  { target: 10, suffix: '+', label: 'Projects Tested' },
   { target: 8, suffix: '+', label: 'Technologies Used' },
   { target: 100, suffix: '+', label: 'Defects Identified' }
 ];
