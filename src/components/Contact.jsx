@@ -149,7 +149,13 @@ export default function Contact() {
                 </svg>
               </a>
 
-              <div className="contact-link-item contact-link-static">
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Kanyakumari%2C+Tamil+Nadu%2C+India"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="contact-link-item"
+                title="View Kanyakumari, Tamil Nadu on Google Maps"
+              >
                 <span className="contact-link-left">
                   <svg className="contact-link-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
@@ -159,7 +165,11 @@ export default function Contact() {
                     <strong>Location:</strong> Kanyakumari, Tamil Nadu
                   </span>
                 </span>
-              </div>
+                <svg className="contact-link-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="7" y1="17" x2="17" y2="7" />
+                  <polyline points="7 7 17 7 17 17" />
+                </svg>
+              </a>
 
               <a
                 href="https://www.linkedin.com/in/sreejith-r-96b9922a7/"
