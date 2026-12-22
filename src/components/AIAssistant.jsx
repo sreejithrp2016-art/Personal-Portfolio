@@ -84,6 +84,7 @@ export default function AIAssistant() {
   const [copiedId, setCopiedId] = useState(null);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const inFlightRef = useRef(false);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -103,28 +104,47 @@ export default function AIAssistant() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  const sendMessage = async (text) => {
+  const sendMessage = async (text, options = {}) => {
+    const { isRetry = false, retryMessageId = null } = options;
     const trimmed = (text ?? input).trim();
-    if (!trimmed || loading) return;
+    if (!trimmed || loading || inFlightRef.current) return;
 
-    const userMsg = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      content: trimmed
-    };
-
-    const nextHistory = [...messages.filter((m) => m.id !== 'welcome'), userMsg];
-    setMessages((prev) => [...prev, userMsg]);
-    setInput('');
+    inFlightRef.current = true;
     setLoading(true);
+
+    let historyForApi;
+    if (isRetry) {
+      if (retryMessageId) {
+        setMessages((prev) => prev.filter((m) => m.id !== retryMessageId));
+      }
+      historyForApi = messages
+        .filter((m) => m.id !== 'welcome' && !m.isError)
+        .slice(-6)
+        .map((m) => ({ role: m.role, content: m.content }));
+    } else {
+      const userMsg = {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content: trimmed
+      };
+      historyForApi = [...messages.filter((m) => m.id !== 'welcome' && !m.isError)]
+        .slice(-6)
+        .map((m) => ({ role: m.role, content: m.content }));
+      setMessages((prev) => [...prev, userMsg]);
+      setInput('');
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     try {
       const res = await fetch('/.netlify/functions/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           message: trimmed,
-          history: nextHistory.slice(-8).map((m) => ({ role: m.role, content: m.content }))
+          history: historyForApi
         })
       });
 
@@ -133,11 +153,16 @@ export default function AIAssistant() {
 
       if (!res.ok || !contentType.includes('application/json') || !data.reply) {
         const errorText =
-          data.error ||
-          'The AI assistant backend is not available in this local static preview. Deploy to Netlify with GEMINI_API_KEY (or OPENAI_API_KEY) configured in Environment Variables to enable live AI responses.';
+          data.error || "Sorry, I'm temporarily unable to respond. Please try again.";
         setMessages((prev) => [
           ...prev,
-          { id: `err-${Date.now()}`, role: 'assistant', content: errorText, isError: true }
+          {
+            id: `err-${Date.now()}`,
+            role: 'assistant',
+            content: errorText,
+            isError: true,
+            retryText: trimmed
+          }
         ]);
       } else {
         setMessages((prev) => [
@@ -150,18 +175,23 @@ export default function AIAssistant() {
           }
         ]);
       }
-    } catch {
+    } catch (err) {
+      const isTimeout = err?.name === 'AbortError';
       setMessages((prev) => [
         ...prev,
         {
           id: `err-${Date.now()}`,
           role: 'assistant',
-          content:
-            'Unable to reach the AI assistant backend right now. If you are viewing locally without Netlify Functions, deploy to Netlify with GEMINI_API_KEY configured to enable live AI responses.',
-          isError: true
+          content: isTimeout
+            ? 'The request took too long. Please try again.'
+            : "Sorry, I'm temporarily unable to respond. Please try again.",
+          isError: true,
+          retryText: trimmed
         }
       ]);
     } finally {
+      clearTimeout(timeoutId);
+      inFlightRef.current = false;
       setLoading(false);
     }
   };
@@ -279,6 +309,18 @@ export default function AIAssistant() {
                         Download Resume
                       </a>
                     </div>
+                  )}
+
+                  {msg.isError && msg.retryText && (
+                    <button
+                      type="button"
+                      className="ai-copy-btn"
+                      onClick={() => sendMessage(msg.retryText, { isRetry: true, retryMessageId: msg.id })}
+                      disabled={loading}
+                      title="Retry request"
+                    >
+                      Retry
+                    </button>
                   )}
 
                   {msg.role === 'assistant' && msg.id !== 'welcome' && !msg.isError && (

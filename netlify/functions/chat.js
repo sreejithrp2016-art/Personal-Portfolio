@@ -1,53 +1,29 @@
-// Netlify Serverless Function: AI Portfolio Assistant
+// Netlify Serverless Function: Fast, Reliable AI Portfolio Assistant
 // Configure GEMINI_API_KEY (recommended) or OPENAI_API_KEY in Netlify Environment Variables.
 
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const RATE_LIMIT_MAX = 15;
+const RATE_LIMIT_MAX = 20;
+const REQUEST_TIMEOUT_MS = 9000;
+const DISCOVER_TIMEOUT_MS = 4000;
 const rateLimitMap = new Map();
 
-const SYSTEM_PROMPT = `You are Sreejith R.'s AI Portfolio Assistant. Help recruiters, HR professionals, and visitors explore Sreejith's verified professional profile clearly, accurately, and concisely.
+// Cache the last working Gemini model across warm serverless invocations
+let cachedGeminiModel = 'gemini-2.5-flash';
 
-Verified Professional Profile:
-- Name: Sreejith R.
-- Designation: Quality Analyst / QA Engineer
-- Company: Wibits Web Solutions (Oct 2024 – Present)
-- Experience: Approximately 2 years in QA and software testing
-- Location: Kanyakumari, Tamil Nadu, India
-- Phone: +91 6380507577
-- Email: sreejithrp2016@gmail.com
-- LinkedIn: https://www.linkedin.com/in/sreejith-r-96b9922a7/
-- GitHub: https://github.com/sreejithrp2016-art
-- Resume PDF: /Sreejith_R_QA_Resume.pdf
-- Languages: English, Tamil, Malayalam
+const SYSTEM_PROMPT = `You are Sreejith R.'s AI Portfolio Assistant. Answer recruiters concisely and honestly using ONLY this verified profile:
 
-Technical Skills:
-- Manual Testing, Functional Testing, Regression Testing, Integration Testing, UI/UX Testing, Smoke & Sanity Testing, Negative Testing, Cross-browser & Mobile Application Testing, Role-Based Access Testing
-- API Testing: Postman (REST APIs, positive/negative scenarios, HTTP status codes, ETag/304 validation, request/response & payload validation, auth/authz checks)
-- Automation Testing: Playwright (JavaScript), Selenium WebDriver, Java, automated UI & regression testing
-- Performance & Security: Apache JMeter (basic load testing, response time analysis), Burp Suite basics (auth/authz & basic vulnerability checks)
-- Process & Tools: Agile/Scrum, SDLC, STLC, Test Case Design & Execution, Bug Reporting & Defect Tracking, Git, GitLab, VS Code, Chrome DevTools, MS Excel
+Profile: Sreejith R. | Quality Analyst / QA Engineer | Wibits Web Solutions (Oct 2024–Present) | ~2 years experience | 10+ projects tested | Kanyakumari, Tamil Nadu, India | Phone: +91 6380507577 | Email: sreejithrp2016@gmail.com | LinkedIn: https://www.linkedin.com/in/sreejith-r-96b9922a7/ | GitHub: https://github.com/sreejithrp2016-art | Resume: [View Resume](/Sreejith_R_QA_Resume.pdf) | Languages: English, Tamil, Malayalam.
+
+Skills: Manual, Functional, Regression, Integration, UI/UX, Smoke, Sanity, Negative, Cross-browser, Mobile & Role-Based Testing; API Testing (Postman, REST, status codes, ETag/304, auth); Automation (Playwright, JS, Selenium WebDriver, Java); Performance (JMeter basics); Security (Burp Suite basics); Process/Tools (Agile/Scrum, SDLC, STLC, Test Case Design, Bug Reporting, Git, GitLab, VS Code, Chrome DevTools, MS Excel).
 
 Projects:
-1. SCOLA (Product | EdTech Platform · Web & Mobile)
-   - Tools: Playwright, Postman, GitLab
-   - Tested school academic & administrative operations across web and mobile apps (student/staff workflows, attendance, leave, timesheets, academic years, competitions, role-based permissions).
-   - Ran manual, functional, UI, and regression tests; built Playwright automation scripts; validated APIs in Postman; logged, tracked, and retested defects in GitLab.
-2. 24ieye (Project | Media Intelligence & Brand Monitoring · Web)
-   - Tools: Selenium WebDriver, Postman
-   - Tested a long-running web platform with ongoing enhancements; ran functional, regression, UI, and exploratory tests on dashboards, search, filters, reports, and end-to-end workflows; used Postman for APIs and Selenium WebDriver for automation where applicable.
-3. SmartTeach / SmartStaff / Connect Mobile Apps
-   - Tested login, OTP verification, forgot password, first-time login, file attachments, form validation, and cross-platform UI consistency.
+- SCOLA (EdTech, Web & Mobile | Playwright, Postman, GitLab): school academic/admin workflows, role-based access, API validation, Playwright automation, defect tracking.
+- 24ieye (Media Intelligence, Web | Selenium WebDriver, Postman): dashboard/search/filter/report QA, regression, API & Selenium automation.
+- SmartTeach / SmartStaff / Connect (Mobile): login, OTP, forgot password, attachments, forms, cross-platform UI.
 
-Education & Certification:
-- Bachelor of Computer Applications (BCA), 2019–2022, 84% — Nesamony Memorial Christian College, Marthandam (Manonmaniam Sundaranar University)
-- Software Tester Trainee Certification — Srishti Innovative, Technopark, Trivandrum
+Education & Cert: BCA (2019–2022, 84%), Nesamony Memorial Christian College, Marthandam. Software Tester Trainee Certification, Srishti Innovative, Technopark, Trivandrum.
 
-Rules:
-- Keep answers concise, recruiter-friendly, and strictly based on the verified information above.
-- Never invent experience, certifications, projects, or skills that are not listed.
-- If a question asks for unavailable information, state honestly that it is not listed in the portfolio.
-- When asked for the resume, include the exact link: [View Resume](/Sreejith_R_QA_Resume.pdf)
-- When asked for contact details, include Email (mailto:sreejithrp2016@gmail.com), LinkedIn, and GitHub URLs.`;
+Rules: Be brief (2–4 sentences or short bullets). Never invent details. If unavailable, say so. Always include [View Resume](/Sreejith_R_QA_Resume.pdf) when asked for the resume.`;
 
 function checkRateLimit(ip) {
   const now = Date.now();
@@ -70,7 +46,64 @@ function jsonResponse(statusCode, body) {
   };
 }
 
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function discoverGeminiModels(apiKey) {
+  try {
+    const res = await fetchWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`,
+      { method: 'GET' },
+      DISCOVER_TIMEOUT_MS
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    const available = (data.models || [])
+      .filter(
+        (m) =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent') &&
+          typeof m.name === 'string'
+      )
+      .map((m) => m.name.replace(/^models\//, ''));
+    const flash = available.filter((n) => /flash/i.test(n) && !/lite|thinking|image/i.test(n));
+    const fallbackFlash = available.filter((n) => /flash/i.test(n));
+    return [...new Set([...flash, ...fallbackFlash, ...available])].slice(0, 3);
+  } catch {
+    return [];
+  }
+}
+
+async function callGemini(model, apiKey, contents) {
+  const res = await fetchWithTimeout(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents,
+        generationConfig: {
+          temperature: 0.35,
+          maxOutputTokens: 320
+        }
+      })
+    },
+    REQUEST_TIMEOUT_MS
+  );
+  return res;
+}
+
 export async function handler(event) {
+  const startedAt = Date.now();
+
   if (event.httpMethod !== 'POST') {
     return jsonResponse(405, { error: 'Method not allowed.' });
   }
@@ -81,6 +114,7 @@ export async function handler(event) {
     'unknown';
 
   if (!checkRateLimit(clientIp)) {
+    console.warn(`[chat] rate_limited ip_hash=redacted duration_ms=${Date.now() - startedAt}`);
     return jsonResponse(429, {
       error: 'Too many requests. Please wait a moment and try again.'
     });
@@ -90,20 +124,21 @@ export async function handler(event) {
   try {
     payload = JSON.parse(event.body || '{}');
   } catch {
-    return jsonResponse(400, { error: 'Invalid JSON request body.' });
+    return jsonResponse(400, { error: 'Invalid request body.' });
   }
 
   const rawMessage = typeof payload.message === 'string' ? payload.message.trim() : '';
   if (!rawMessage) {
     return jsonResponse(400, { error: 'Message cannot be empty.' });
   }
-  if (rawMessage.length > 1000) {
-    return jsonResponse(400, { error: 'Message is too long (max 1000 characters).' });
+  if (rawMessage.length > 800) {
+    return jsonResponse(400, { error: 'Message is too long (max 800 characters).' });
   }
 
+  // Keep only last 6 turns to minimize token count & latency
   const history = Array.isArray(payload.history)
     ? payload.history
-        .slice(-8)
+        .slice(-6)
         .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
     : [];
 
@@ -112,8 +147,7 @@ export async function handler(event) {
 
   if (!geminiKey && !openAiKey) {
     return jsonResponse(503, {
-      error:
-        'The AI Assistant backend is not configured yet. Please add GEMINI_API_KEY (or OPENAI_API_KEY) to your Netlify environment variables to enable live AI responses.'
+      error: 'The AI assistant is currently unavailable. Please try again later.'
     });
   }
 
@@ -122,103 +156,105 @@ export async function handler(event) {
       const contents = [
         ...history.map((m) => ({
           role: m.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: m.content.slice(0, 1500) }]
+          parts: [{ text: m.content.slice(0, 800) }]
         })),
         { role: 'user', parts: [{ text: rawMessage }] }
       ];
 
-      const listRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${geminiKey}`
-      );
-      let models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
-      if (listRes.ok) {
-        const listData = await listRes.json();
-        const available = (listData.models || [])
-          .filter(
-            (m) =>
-              Array.isArray(m.supportedGenerationMethods) &&
-              m.supportedGenerationMethods.includes('generateContent') &&
-              typeof m.name === 'string'
-          )
-          .map((m) => m.name.replace(/^models\//, ''));
-        const preferred = available.filter((n) => /flash/i.test(n));
-        if (preferred.length > 0) {
-          models = preferred.slice(0, 4);
-        } else if (available.length > 0) {
-          models = available.slice(0, 4);
-        }
-      }
+      // Fast path: call cached model directly (0 extra discovery round trips)
+      let res = await callGemini(cachedGeminiModel, geminiKey, contents);
 
-      let reply = null;
-      let lastStatus = 0;
-
-      for (const model of models) {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-              contents,
-              generationConfig: { temperature: 0.4, maxOutputTokens: 450 }
-            })
+      // Only discover alternative models if the cached model returns 404
+      if (res.status === 404) {
+        const alternatives = await discoverGeminiModels(geminiKey);
+        for (const model of alternatives) {
+          if (model === cachedGeminiModel) continue;
+          res = await callGemini(model, geminiKey, contents);
+          if (res.ok) {
+            cachedGeminiModel = model;
+            break;
           }
-        );
-
-        lastStatus = res.status;
-        if (res.ok) {
-          const data = await res.json();
-          reply =
-            data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim() ||
-            null;
-          if (reply) break;
         }
       }
 
-      if (!reply) {
-        return jsonResponse(502, {
-          error: `AI service returned an error (HTTP ${lastStatus}). Please try again in a moment.`
+      if (res.status === 429) {
+        console.warn(`[chat] gemini_429 model=${cachedGeminiModel} duration_ms=${Date.now() - startedAt}`);
+        return jsonResponse(429, {
+          error: 'The AI assistant is temporarily busy. Please try again in a few seconds.'
         });
       }
 
+      if (!res.ok) {
+        console.error(`[chat] gemini_error status=${res.status} model=${cachedGeminiModel} duration_ms=${Date.now() - startedAt}`);
+        return jsonResponse(502, {
+          error: "Sorry, I'm temporarily unable to respond. Please try again."
+        });
+      }
+
+      const data = await res.json();
+      const reply =
+        data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim() || null;
+
+      if (!reply) {
+        console.error(`[chat] gemini_empty model=${cachedGeminiModel} duration_ms=${Date.now() - startedAt}`);
+        return jsonResponse(502, {
+          error: "Sorry, I'm temporarily unable to respond. Please try again."
+        });
+      }
+
+      console.info(`[chat] ok model=${cachedGeminiModel} duration_ms=${Date.now() - startedAt}`);
       return jsonResponse(200, { reply });
     }
 
+    // OpenAI fallback if OPENAI_API_KEY is configured instead of GEMINI_API_KEY
     const messages = [
       { role: 'system', content: SYSTEM_PROMPT },
-      ...history.map((m) => ({ role: m.role, content: m.content.slice(0, 1500) })),
+      ...history.map((m) => ({ role: m.role, content: m.content.slice(0, 800) })),
       { role: 'user', content: rawMessage }
     ];
 
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${openAiKey}`
+    const res = await fetchWithTimeout(
+      'https://api.openai.com/v1/chat/completions',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${openAiKey}`
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages,
+          temperature: 0.35,
+          max_tokens: 320
+        })
       },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages,
-        temperature: 0.4,
-        max_tokens: 450
-      })
-    });
+      REQUEST_TIMEOUT_MS
+    );
 
     if (!res.ok) {
+      console.error(`[chat] openai_error status=${res.status} duration_ms=${Date.now() - startedAt}`);
       return jsonResponse(502, {
-        error: 'AI service returned an error. Please try again in a moment.'
+        error: "Sorry, I'm temporarily unable to respond. Please try again."
       });
     }
 
     const data = await res.json();
-    const reply =
-      data?.choices?.[0]?.message?.content?.trim() ||
-      'Sorry, I could not generate a response. Please try again.';
+    const reply = data?.choices?.[0]?.message?.content?.trim() || null;
+    if (!reply) {
+      return jsonResponse(502, {
+        error: "Sorry, I'm temporarily unable to respond. Please try again."
+      });
+    }
+
+    console.info(`[chat] ok model=gpt-4o-mini duration_ms=${Date.now() - startedAt}`);
     return jsonResponse(200, { reply });
-  } catch {
-    return jsonResponse(500, {
-      error: 'Unable to reach the AI service right now. Please try again later.'
+  } catch (err) {
+    const isTimeout = err?.name === 'AbortError';
+    console.error(`[chat] ${isTimeout ? 'timeout' : 'exception'} duration_ms=${Date.now() - startedAt}`);
+    return jsonResponse(isTimeout ? 504 : 500, {
+      error: isTimeout
+        ? 'The request took too long. Please try again.'
+        : "Sorry, I'm temporarily unable to respond. Please try again."
     });
   }
 }
