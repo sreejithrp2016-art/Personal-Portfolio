@@ -1845,3 +1845,64 @@ footer { border-top: 1px solid var(--border-subtle); padding: 36px 0; text-align
   opacity: 0.65;
   cursor: not-allowed;
 }
+
+/* Mobile-Friendly Skills Section */
+@media (max-width: 768px) {
+  .skills-stage {
+    gap: 20px;
+  }
+
+  .skills-nav {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 10px;
+    padding: 4px 2px 10px;
+    border-left: none;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .skills-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .skills-tab {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 10px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    white-space: nowrap;
+    gap: 8px;
+  }
+
+  .skills-tab.active {
+    border-color: var(--accent-primary);
+    background: rgba(255, 48, 48, 0.14);
+  }
+
+  .skills-tab-badge {
+    display: none;
+  }
+
+  .skills-showcase {
+    padding-top: 8px;
+  }
+
+  .skills-showcase-title {
+    font-size: 1.55rem;
+    line-height: 1.2;
+  }
+
+  .skills-cloud {
+    gap: 8px;
+  }
+
+  .skill-pill-float {
+    font-size: 0.84rem;
+    padding: 8px 13px;
+  }
+}
