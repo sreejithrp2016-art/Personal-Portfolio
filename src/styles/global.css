@@ -1981,3 +1981,9 @@ footer { border-top: 1px solid var(--border-subtle); padding: 36px 0; text-align
     padding: 11px 13px;
   }
 }
+
+.required-star {
+  color: var(--accent-primary);
+  margin-left: 3px;
+  font-weight: 700;
+}

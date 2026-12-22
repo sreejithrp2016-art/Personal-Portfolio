@@ -94,9 +94,6 @@ export async function handler(event) {
   if (!subject || subject.length > 200) {
     return jsonResponse(400, { error: 'Please enter a valid subject.' });
   }
-  if (!message || message.length > 5000) {
-    return jsonResponse(400, { error: 'Please enter your message (max 5000 characters).' });
-  }
 
   const resendApiKey = process.env.RESEND_API_KEY;
   if (!resendApiKey) {
@@ -210,7 +207,9 @@ export async function handler(event) {
                       <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #ff3030; margin-bottom: 10px;">
                         MESSAGE DETAILS
                       </div>
-                      <div style="font-size: 15px; line-height: 1.7; color: #1f2937; white-space: pre-wrap; word-break: break-word;">${escapeHtml(message)}</div>
+                      <div style="font-size: 15px; line-height: 1.7; color: #1f2937; white-space: pre-wrap; word-break: break-word;">${
+                        message ? escapeHtml(message) : '<em style="color: #6b7280;">No additional message provided.</em>'
+                      }</div>
                     </td>
                   </tr>
                 </table>
@@ -259,7 +258,7 @@ export async function handler(event) {
         reply_to: email,
         subject: emailSubject,
         html: htmlBody,
-        text: `NEW PORTFOLIO CONTACT\nSomeone has submitted a new message through your portfolio website.\n\nVisitor Name: ${formattedName}\nVisitor Email: ${email}\nSubject: ${formattedSubject}\nSubmitted At: ${timestamp} IST\n\nMESSAGE DETAILS:\n${message}\n\n---\nAutomated notification from your personal portfolio website.\nSreejith R. | Portfolio Contact System`
+        text: `NEW PORTFOLIO CONTACT\nSomeone has submitted a new message through your portfolio website.\n\nVisitor Name: ${formattedName}\nVisitor Email: ${email}\nSubject: ${formattedSubject}\nSubmitted At: ${timestamp} IST\n\nMESSAGE DETAILS:\n${message || 'No additional message provided.'}\n\n---\nAutomated notification from your personal portfolio website.\nSreejith R. | Portfolio Contact System`
       })
     });
 

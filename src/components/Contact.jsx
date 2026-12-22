@@ -14,7 +14,6 @@ export default function Contact() {
     if (field === 'name' && !trimmed) return 'Please enter your name.';
     if (field === 'email' && !EMAIL_RE.test(trimmed)) return 'Please enter a valid email address.';
     if (field === 'subject' && !trimmed) return 'Please enter a subject.';
-    if (field === 'message' && !trimmed) return 'Please enter your message.';
     return '';
   };
 
@@ -40,8 +39,7 @@ export default function Contact() {
     const nextErrors = {
       name: validateField('name', values.name),
       email: validateField('email', values.email),
-      subject: validateField('subject', values.subject),
-      message: validateField('message', values.message)
+      subject: validateField('subject', values.subject)
     };
     setErrors(nextErrors);
 
@@ -242,7 +240,9 @@ export default function Contact() {
           <form className="contact-form reveal reveal-right" onSubmit={handleSubmit} noValidate>
             <div className="form-row">
               <div className="form-group">
-                <label htmlFor="name">Name</label>
+                <label htmlFor="name">
+                  Name <span className="required-star" aria-hidden="true">*</span>
+                </label>
                 <input
                   type="text"
                   id="name"
@@ -255,7 +255,9 @@ export default function Contact() {
                 {errors.name && <span className="form-error">{errors.name}</span>}
               </div>
               <div className="form-group">
-                <label htmlFor="email">Email</label>
+                <label htmlFor="email">
+                  Email <span className="required-star" aria-hidden="true">*</span>
+                </label>
                 <input
                   type="email"
                   id="email"
@@ -270,7 +272,9 @@ export default function Contact() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="subject">Subject</label>
+              <label htmlFor="subject">
+                Subject <span className="required-star" aria-hidden="true">*</span>
+              </label>
               <input
                 type="text"
                 id="subject"
