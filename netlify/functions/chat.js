@@ -164,10 +164,10 @@ export async function handler(event) {
       // Fast path: call cached model directly (0 extra discovery round trips)
       let res = await callGemini(cachedGeminiModel, geminiKey, contents);
 
-      // Fall back to alternative Flash models if the cached model is unavailable (404/503/429)
+      // Fall back to alternative models if the cached model is unavailable (404/503/429)
       if (res.status === 404 || res.status === 503 || res.status === 429) {
         const staticFallbacks = ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-        const discovered = res.status === 404 ? await discoverGeminiModels(geminiKey) : [];
+        const discovered = await discoverGeminiModels(geminiKey);
         const alternatives = [...new Set([...staticFallbacks, ...discovered])];
 
         for (const model of alternatives) {
