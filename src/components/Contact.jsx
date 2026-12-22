@@ -4,11 +4,10 @@ import { createRipple } from '../utils/animations';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Contact() {
-  const [values, setValues] = useState({ name: '', email: '', subject: '', message: '' });
+  const [values, setValues] = useState({ name: '', email: '', subject: '', message: '', website: '' });
   const [errors, setErrors] = useState({});
-  const [notice, setNotice] = useState(
-    'Note: This static portfolio does not have a backend configured yet. Submitting will validate locally.'
-  );
+  const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState({ type: 'idle', message: '' });
 
   const validateField = (field, val) => {
     const trimmed = val.trim();
@@ -26,10 +25,15 @@ export default function Contact() {
       const err = validateField(name, value);
       setErrors((prev) => ({ ...prev, [name]: err }));
     }
+    if (status.type !== 'idle') {
+      setStatus({ type: 'idle', message: '' });
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+
     const nextErrors = {
       name: validateField('name', values.name),
       email: validateField('email', values.email),
@@ -40,9 +44,48 @@ export default function Contact() {
 
     if (Object.values(nextErrors).some(Boolean)) return;
 
-    setNotice(
-      'Form validated locally. Configure a backend (e.g., Formspree/EmailJS) or email sreejithrp2016@gmail.com directly.'
-    );
+    setSubmitting(true);
+    setStatus({ type: 'idle', message: '' });
+
+    try {
+      const res = await fetch('/.netlify/functions/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: values.name.trim(),
+          email: values.email.trim(),
+          subject: values.subject.trim(),
+          message: values.message.trim(),
+          website: values.website
+        })
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await res.json() : {};
+
+      if (!res.ok || !contentType.includes('application/json') || !data.success) {
+        setStatus({
+          type: 'error',
+          message:
+            data.error ||
+            'Unable to send message right now. Please try again later or email sreejithrp2016@gmail.com directly.'
+        });
+      } else {
+        setStatus({
+          type: 'success',
+          message: data.message || 'Thank you! Your message has been sent successfully.'
+        });
+        setValues({ name: '', email: '', subject: '', message: '', website: '' });
+        setErrors({});
+      }
+    } catch {
+      setStatus({
+        type: 'error',
+        message: 'Network error while sending your message. Please email sreejithrp2016@gmail.com directly.'
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -241,11 +284,42 @@ export default function Contact() {
               {errors.message && <span className="form-error">{errors.message}</span>}
             </div>
 
-            <button type="submit" className="btn btn-primary magnetic" onClick={createRipple}>
-              Send Message
+            <div style={{ display: 'none' }} aria-hidden="true">
+              <label htmlFor="website">Website</label>
+              <input
+                type="text"
+                id="website"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={values.website}
+                onChange={handleChange}
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary magnetic"
+              onClick={createRipple}
+              disabled={submitting}
+            >
+              {submitting ? 'Sending...' : 'Send Message'}
             </button>
 
-            <p className="form-notice">{notice}</p>
+            {status.message && (
+              <p
+                className={`form-notice ${
+                  status.type === 'success'
+                    ? 'form-notice-success'
+                    : status.type === 'error'
+                    ? 'form-notice-error'
+                    : ''
+                }`}
+                role="status"
+              >
+                {status.message}
+              </p>
+            )}
           </form>
         </div>
       </div>
