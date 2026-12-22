@@ -34,6 +34,9 @@ export default function Contact() {
     e.preventDefault();
     if (submitting) return;
 
+    // Immediately clear any previous success/error message on every submission attempt
+    setStatus({ type: 'idle', message: '' });
+
     const nextErrors = {
       name: validateField('name', values.name),
       email: validateField('email', values.email),
@@ -45,7 +48,6 @@ export default function Contact() {
     if (Object.values(nextErrors).some(Boolean)) return;
 
     setSubmitting(true);
-    setStatus({ type: 'idle', message: '' });
 
     try {
       const res = await fetch('/.netlify/functions/contact', {
