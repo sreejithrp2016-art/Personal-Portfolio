@@ -150,7 +150,7 @@ export default function Contact() {
               </a>
 
               <a
-                href="https://www.google.com/maps/search/?api=1&query=Kanyakumari%2C+Tamil+Nadu%2C+India"
+                href="https://www.google.com/maps/search/?api=1&query=8.390028%2C77.290944"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="contact-link-item"
