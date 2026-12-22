@@ -30,6 +30,20 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function toTitleCase(input) {
+  return String(input)
+    .trim()
+    .split(/\s+/)
+    .map((word) => {
+      // Preserve existing acronyms (e.g., QA, API, HR, UI, UX, IT, BCA)
+      if (/^[A-Z0-9]{2,}$/.test(word)) return word;
+      // Preserve mixed-case tokens (e.g., iOS, GitLab, LinkedIn, McDonald)
+      if (/[a-z][A-Z]/.test(word)) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(' ');
+}
+
 function jsonResponse(statusCode, body) {
   return {
     statusCode,
@@ -92,6 +106,8 @@ export async function handler(event) {
     });
   }
 
+  const formattedName = toTitleCase(name);
+  const formattedSubject = toTitleCase(subject);
   const fromEmail = process.env.CONTACT_FROM_EMAIL || 'Portfolio Contact <onboarding@resend.dev>';
   const timestamp = new Date().toLocaleString('en-IN', {
     timeZone: 'Asia/Kolkata',
@@ -99,19 +115,136 @@ export async function handler(event) {
     timeStyle: 'medium'
   });
 
-  const emailSubject = `New Portfolio Contact – ${name}`;
-  const htmlBody = `
-    <div style="font-family: Arial, sans-serif; color: #1a1a1a; line-height: 1.6;">
-      <h2 style="margin-bottom: 12px;">New Portfolio Contact Message</h2>
-      <p><strong>Visitor Name:</strong> ${escapeHtml(name)}</p>
-      <p><strong>Visitor Email:</strong> <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>
-      <p><strong>Subject:</strong> ${escapeHtml(subject)}</p>
-      <p><strong>Submitted At:</strong> ${escapeHtml(timestamp)} IST</p>
-      <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 16px 0;" />
-      <p><strong>Message:</strong></p>
-      <p style="white-space: pre-wrap;">${escapeHtml(message)}</p>
-    </div>
-  `;
+  const emailSubject = `New Portfolio Contact – ${formattedName}`;
+  const htmlBody = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(emailSubject)}</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #111827;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f3f4f6; padding: 28px 14px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #ffffff; border-radius: 14px; overflow: hidden; border: 1px solid #e5e7eb; box-shadow: 0 8px 28px rgba(17, 24, 39, 0.08);">
+            <!-- Header -->
+            <tr>
+              <td style="background: linear-gradient(135deg, #111115 0%, #1c1c24 100%); padding: 30px 28px; border-bottom: 3px solid #ff3030;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td width="46" valign="top">
+                      <div style="width: 40px; height: 40px; border-radius: 10px; background-color: rgba(255, 48, 48, 0.16); border: 1px solid rgba(255, 48, 48, 0.45); text-align: center; line-height: 40px; font-size: 18px; color: #ff5c5c;">
+                        &#9993;
+                      </div>
+                    </td>
+                    <td valign="middle" style="padding-left: 12px;">
+                      <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #ff5c5c; margin-bottom: 4px;">
+                        NEW PORTFOLIO CONTACT
+                      </div>
+                      <div style="font-size: 14px; color: #d1d5db; line-height: 1.45;">
+                        Someone has submitted a new message through your portfolio website.
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Body -->
+            <tr>
+              <td style="padding: 26px 28px 22px 28px;">
+                <!-- Visitor Information Card -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 22px;">
+                  <tr>
+                    <td style="padding: 16px 20px 10px 20px; border-bottom: 1px solid #e5e7eb;">
+                      <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6b7280;">
+                        Visitor Information
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 14px 20px;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                        <tr>
+                          <td width="130" style="padding: 6px 0; font-size: 13px; font-weight: 600; color: #6b7280; vertical-align: top;">
+                            Visitor Name
+                          </td>
+                          <td style="padding: 6px 0; font-size: 14px; font-weight: 600; color: #111827; vertical-align: top;">
+                            ${escapeHtml(formattedName)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td width="130" style="padding: 6px 0; font-size: 13px; font-weight: 600; color: #6b7280; vertical-align: top;">
+                            Visitor Email
+                          </td>
+                          <td style="padding: 6px 0; font-size: 14px; vertical-align: top;">
+                            <a href="mailto:${escapeHtml(email)}" style="color: #dc2626; text-decoration: none; font-weight: 600;">${escapeHtml(email)}</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td width="130" style="padding: 6px 0; font-size: 13px; font-weight: 600; color: #6b7280; vertical-align: top;">
+                            Subject
+                          </td>
+                          <td style="padding: 6px 0; font-size: 14px; color: #111827; vertical-align: top;">
+                            ${escapeHtml(formattedSubject)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td width="130" style="padding: 6px 0; font-size: 13px; font-weight: 600; color: #6b7280; vertical-align: top;">
+                            Submitted Date
+                          </td>
+                          <td style="padding: 6px 0; font-size: 14px; color: #374151; vertical-align: top;">
+                            ${escapeHtml(timestamp)} IST
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Message Details Card -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-left: 4px solid #ff3030; border-radius: 10px; margin-bottom: 24px;">
+                  <tr>
+                    <td style="padding: 18px 20px;">
+                      <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #ff3030; margin-bottom: 10px;">
+                        MESSAGE DETAILS
+                      </div>
+                      <div style="font-size: 15px; line-height: 1.7; color: #1f2937; white-space: pre-wrap; word-break: break-word;">${escapeHtml(message)}</div>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Quick Reply CTA -->
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td>
+                      <a href="mailto:${escapeHtml(email)}?subject=${encodeURIComponent(`Re: ${formattedSubject}`)}" style="display: inline-block; background-color: #ff3030; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; padding: 11px 22px; border-radius: 8px;">
+                        Reply to ${escapeHtml(formattedName)}
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="background-color: #f9fafb; border-top: 1px solid #e5e7eb; padding: 18px 28px; text-align: center;">
+                <p style="margin: 0 0 4px 0; font-size: 12px; color: #6b7280;">
+                  Automated notification from your personal portfolio website.
+                </p>
+                <p style="margin: 0; font-size: 12px; font-weight: 700; color: #111827; letter-spacing: 0.02em;">
+                  Sreejith R. | Portfolio Contact System
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
 
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -126,7 +259,7 @@ export async function handler(event) {
         reply_to: email,
         subject: emailSubject,
         html: htmlBody,
-        text: `New Portfolio Contact Message\n\nVisitor Name: ${name}\nVisitor Email: ${email}\nSubject: ${subject}\nSubmitted At: ${timestamp} IST\n\nMessage:\n${message}`
+        text: `NEW PORTFOLIO CONTACT\nSomeone has submitted a new message through your portfolio website.\n\nVisitor Name: ${formattedName}\nVisitor Email: ${email}\nSubject: ${formattedSubject}\nSubmitted At: ${timestamp} IST\n\nMESSAGE DETAILS:\n${message}\n\n---\nAutomated notification from your personal portfolio website.\nSreejith R. | Portfolio Contact System`
       })
     });
 
