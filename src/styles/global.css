@@ -1987,3 +1987,77 @@ footer { border-top: 1px solid var(--border-subtle); padding: 36px 0; text-align
   margin-left: 3px;
   font-weight: 700;
 }
+
+/* Sticky Scroll-Stack Card UI (Experience Section) */
+.scroll-stack {
+  position: relative;
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-bottom: 24px;
+}
+
+.scroll-stack-item {
+  position: sticky;
+  top: calc(96px + var(--stack-index, 0) * 18px);
+  z-index: calc(1 + var(--stack-index, 0));
+}
+
+.scroll-stack-card {
+  background: rgba(18, 18, 22, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  padding: 28px 30px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.scroll-stack-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 48, 48, 0.45);
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.72), 0 0 28px rgba(255, 48, 48, 0.14);
+}
+
+.scroll-stack-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.scroll-stack-num {
+  flex-shrink: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent-primary);
+  background: rgba(255, 48, 48, 0.1);
+  border: 1px solid rgba(255, 48, 48, 0.28);
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+@media (max-width: 640px) {
+  .scroll-stack {
+    gap: 20px;
+  }
+
+  .scroll-stack-item {
+    top: calc(78px + var(--stack-index, 0) * 12px);
+  }
+
+  .scroll-stack-card {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+
+  .scroll-stack-top {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+}

@@ -44,20 +44,15 @@ export default function Experience() {
           <div className="timeline-header-bar" />
         </div>
 
-        <div className="ref-timeline">
-          {TIMELINE.map((item, idx) => {
-            const isLeft = idx % 2 === 0;
-            return (
-              <div
-                className={`ref-timeline-row ${isLeft ? 'left' : 'right'} reveal ${isLeft ? 'reveal-left' : 'reveal-right'}`}
-                style={{ transitionDelay: `${idx * 0.1}s` }}
-                key={item.date + idx}
-              >
-                <div className="ref-timeline-node" aria-hidden="true">
-                  <TimelineIcon index={idx} />
-                </div>
-
-                <article className="ref-timeline-card">
+        <div className="scroll-stack">
+          {TIMELINE.map((item, idx) => (
+            <div
+              className="scroll-stack-item"
+              style={{ '--stack-index': idx }}
+              key={item.date + idx}
+            >
+              <article className="scroll-stack-card">
+                <div className="scroll-stack-top">
                   <div className="ref-card-head">
                     <div className="ref-card-icon">
                       <TimelineIcon index={idx} />
@@ -72,23 +67,26 @@ export default function Experience() {
                       <div className="ref-card-org">{item.org}</div>
                     </div>
                   </div>
+                  <span className="scroll-stack-num" aria-hidden="true">
+                    0{idx + 1} / 0{TIMELINE.length}
+                  </span>
+                </div>
 
-                  <ul className="ref-card-list">
-                    {item.items.map((li) => (
-                      <li key={li}>
-                        <span className="ref-check" aria-hidden="true">
-                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                        </span>
-                        <span>{li}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              </div>
-            );
-          })}
+                <ul className="ref-card-list">
+                  {item.items.map((li) => (
+                    <li key={li}>
+                      <span className="ref-check" aria-hidden="true">
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      </span>
+                      <span>{li}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            </div>
+          ))}
         </div>
       </div>
     </section>
